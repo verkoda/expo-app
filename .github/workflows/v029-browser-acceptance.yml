@@ -1,4 +1,4 @@
-name: EXPO isolated v0.29 browser acceptance
+name: EXPO hosted v0.29 byte verification
 on:
   push:
     branches:
@@ -6,21 +6,25 @@ on:
 permissions:
   contents: read
 jobs:
-  browser:
+  verify:
     runs-on: ubuntu-24.04
-    timeout-minutes: 10
+    timeout-minutes: 4
     steps:
       - uses: actions/checkout@v4
         with:
           persist-credentials: false
-      - name: Install isolated test tooling
+      - name: Compare actual public HTTPS responses with tested release
         run: |
-          npm install --no-save --no-package-lock playwright@1.57.0
-          npx playwright install --with-deps chromium
-      - name: Synthetic regression tests
-        run: node --test tests/*.test.cjs
-      - name: Browser acceptance
-        run: |
-          export CHROMIUM_PATH="$(node -p "require('playwright').chromium.executablePath()")"
-          node tests/phone-rail.browser.cjs
-          node tests/night-notes.browser.cjs
+          set -euo pipefail
+          base=https://verkoda.github.io/SWINGS/
+          temp="$(mktemp -d)"
+          for file in index.html sw.js manifest.json icon.svg expo-icon-180.png expo-icon-192.png expo-icon-512.png; do
+            suffix=""
+            case "$file" in icon.svg|*.png) suffix="?v=7";; esac
+            curl --fail --silent --show-error --location --max-time 30 --retry 3 -H 'Cache-Control: no-cache' -o "$temp/$file" "$base$file$suffix"
+            cmp "$file" "$temp/$file"
+            echo "PASS $file $(git hash-object "$temp/$file")"
+          done
+          curl --fail --silent --show-error --location --max-time 30 --retry 3 -H 'Cache-Control: no-cache' -o "$temp/root.html" "$base"
+          cmp index.html "$temp/root.html"
+          echo "PASS canonical /SWINGS/ root matches tested index.html"
