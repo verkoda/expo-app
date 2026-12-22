@@ -1,0 +1,26 @@
+name: EXPO isolated v0.29 browser acceptance
+on:
+  push:
+    branches:
+      - test/v029-browser-acceptance
+permissions:
+  contents: read
+jobs:
+  browser:
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          persist-credentials: false
+      - name: Install isolated test tooling
+        run: |
+          npm install --no-save --no-package-lock playwright@1.57.0
+          npx playwright install --with-deps chromium
+      - name: Synthetic regression tests
+        run: node --test tests/*.test.cjs
+      - name: Browser acceptance
+        run: |
+          export CHROMIUM_PATH="$(node -p "require('playwright').chromium.executablePath()")"
+          node tests/phone-rail.browser.cjs
+          node tests/night-notes.browser.cjs
