@@ -1,0 +1,31 @@
+name: EXPO v0.30 direct PDF acceptance
+on:
+  push:
+    branches:
+      - test/v030-pdf-acceptance
+permissions:
+  contents: read
+jobs:
+  browser:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 10
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          persist-credentials: false
+      - name: Install test tooling
+        run: |
+          npm install --no-save --no-package-lock playwright@1.57.0
+          npx playwright install --with-deps chromium
+          sudo apt-get update
+          sudo apt-get install -y poppler-utils
+      - name: Synthetic and actual PDF file tests
+        run: |
+          command -v pdfinfo
+          command -v pdftotext
+          node --test tests/*.test.cjs
+      - name: Browser acceptance with actual PDF files
+        run: |
+          export CHROMIUM_PATH="$(node -p "require('playwright').chromium.executablePath()")"
+          node tests/phone-rail.browser.cjs
+          node tests/night-notes.browser.cjs
