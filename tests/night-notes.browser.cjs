@@ -24,7 +24,7 @@ const server=http.createServer((req,res)=>{
   await action('tab:Shift').click();await page.locator('[data-field=asset]').selectOption('0002');
   await page.locator('[data-field=condition]').selectOption('1');await page.locator('[data-field=inspection]').selectOption('TH');
   await page.locator('[data-field=reading]').fill('2618');await action('inspectionconfirm').click();
-  await action('assetadd').click();await page.locator('[data-field=asset]').selectOption({label:'+ Temporary tail…'});
+  await page.locator('.asset-selector-head .asset-add').click();await page.locator('[data-field=asset]').selectOption({label:'+ Temporary tail…'});
   await page.locator('[data-field=notes]').fill('Fictional temporary aircraft note');
   await action('tab:Summary').click();await action('nightconfirm').click();
   assert.match(await page.locator('.night-paper').innerText(),/0001 — DNT/);
