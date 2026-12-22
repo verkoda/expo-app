@@ -1,4 +1,4 @@
-// Local, synthetic regression tests for EXPO v0.29.
+// Local, synthetic regression tests for EXPO v0.30.
 // Run: node --test tests/asset-refinements.test.cjs
 const {test}=require('node:test'), assert=require('node:assert/strict');
 const fs=require('node:fs'), vm=require('node:vm'), path=require('node:path');
@@ -23,7 +23,7 @@ test('scripts parse and manifest identity remains relative',()=>{
  new vm.Script(js);new vm.Script(sw);
  const manifest=JSON.parse(fs.readFileSync(path.join(__dirname,'../manifest.json')));
  assert.equal(manifest.id,'./');assert.equal(manifest.scope,'./');assert.equal(manifest.start_url,'./');
- assert.match(html,/V0\.29 · FOR REFERENCE USE ONLY/);assert.match(sw,/RELEASE='0\.29',CACHE='swings-demo-v029-night-notes'/);
+ assert.match(html,/V0\.30 · FOR REFERENCE USE ONLY/);assert.match(sw,/RELEASE='0\.30',CACHE='swings-demo-v030-pdf'/);
 });
 test('move from first to last keeps selected object and field/history references',()=>{
  const c=context(),slots=c.data.slots,selected=slots[1],fields=c.data.fields,history=c.data.history;
@@ -67,23 +67,23 @@ test('existing field editor, old long press menu and clear shift remain in sourc
  assert.match(js,/case'up':if\(i>0\)/);assert.match(js,/case'down':if\(i<data.fields.length-1\)/);assert.match(js,/data-action="assetdelete"/);assert.match(js,/assetmove:-1/);assert.match(js,/assetmove:1/);assert.match(js,/data.slots=\[\{done:false\}\]/);assert.match(js,/localStorage.getItem\('swings-v2'\)/);
 });
 function workerHarness({badInstall=false,wrongRelease=false}={}){
- const events={},deleted=[],store=new Map([['swings-demo-v028-phone-rail',new Map()]]),freshCache='swings-demo-v029-night-notes';
+ const events={},deleted=[],store=new Map([['swings-demo-v029-night-notes',new Map()]]),freshCache='swings-demo-v030-pdf';
  const files={'./':html,'./index.html':html,'./manifest.json':fs.readFileSync(path.join(__dirname,'../manifest.json'),'utf8'),'./icon.svg?v=7':'synthetic','./expo-icon-180.png?v=7':'synthetic','./expo-icon-192.png?v=7':'synthetic','./expo-icon-512.png?v=7':'synthetic'};
- if(wrongRelease)files['./index.html']=html.replace('V0.29','V0.28');
+ if(wrongRelease)files['./index.html']=html.replace('V0.30','V0.29');
  let skipped=false,claimed=false;
  const env={self:{registration:{scope:'http://example.test/SWINGS/'},addEventListener:(k,v)=>events[k]=v,skipWaiting:async()=>{skipped=true},clients:{claim:async()=>{claimed=true}}},Request:class{constructor(url){this.url=url}},caches:{open:async k=>{if(!store.has(k))store.set(k,new Map());const map=store.get(k);return {addAll:async requests=>{for(const r of requests){if(badInstall&&r.url.includes('512'))throw Error('synthetic failure');map.set(r.url,new Response(files[r.url]))}},match:async key=>map.get(typeof key==='string'?key:key.url)?.clone(),put:async(key,r)=>map.set(key,r)}},keys:async()=>[...store.keys()],delete:async k=>{deleted.push(k);return store.delete(k)}},Response,URL};
  const c=vm.createContext(env);vm.runInContext(sw,c);
  return {store,deleted,freshCache,get skipped(){return skipped},get claimed(){return claimed},async event(name,extra={}){let result;events[name]({...extra,waitUntil:p=>result=p});return result}};
 }
 test('worker stages correct release and only activates after validating full cache',async()=>{
- const w=workerHarness();await w.event('install');assert.ok(w.skipped);assert.ok(w.store.has('swings-demo-v028-phone-rail'));assert.ok(w.store.has(w.freshCache));await w.event('activate');assert.ok(w.claimed);assert.ok(!w.store.has('swings-demo-v028-phone-rail'));
- let reply;await w.event('message',{data:{type:'EXPO_CACHE_STATUS'},ports:[{postMessage:x=>reply=x}]});assert.deepEqual(json(reply),{release:'0.29',ready:true});
+ const w=workerHarness();await w.event('install');assert.ok(w.skipped);assert.ok(w.store.has('swings-demo-v029-night-notes'));assert.ok(w.store.has(w.freshCache));await w.event('activate');assert.ok(w.claimed);assert.ok(!w.store.has('swings-demo-v029-night-notes'));
+ let reply;await w.event('message',{data:{type:'EXPO_CACHE_STATUS'},ports:[{postMessage:x=>reply=x}]});assert.deepEqual(json(reply),{release:'0.30',ready:true});
 });
 test('worker rejects failed staging and retains previous release cache',async()=>{
- const w=workerHarness({badInstall:true});await assert.rejects(w.event('install'));assert.ok(!w.skipped);assert.ok(!w.store.has(w.freshCache));assert.ok(w.store.has('swings-demo-v028-phone-rail'));
+ const w=workerHarness({badInstall:true});await assert.rejects(w.event('install'));assert.ok(!w.skipped);assert.ok(!w.store.has(w.freshCache));assert.ok(w.store.has('swings-demo-v029-night-notes'));
 });
 test('worker rejects mixed-version HTML and retains previous release cache',async()=>{
- const w=workerHarness({wrongRelease:true});await assert.rejects(w.event('install'));assert.ok(!w.skipped);assert.ok(w.store.has('swings-demo-v028-phone-rail'));
+ const w=workerHarness({wrongRelease:true});await assert.rejects(w.event('install'));assert.ok(!w.skipped);assert.ok(w.store.has('swings-demo-v029-night-notes'));
 });
 
 function gestureHarness(){
